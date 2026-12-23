@@ -1598,5 +1598,71 @@
     renderView();
     initFirebaseRealtimeDatabase();
   </script>
+  <!-- ИИ-ПОМОЩНИК -->
+  <script>
+  (() => {
+    const API = "http://localhost:3000/chat"; // после публикации замените на адрес сервера
+    const chat = [];
+    const root = document.createElement("div");
+    root.innerHTML = `
+    <style>
+      #aiBtn,#aiBox{position:fixed;right:16px;z-index:45}
+      #aiBtn{bottom:16px}
+      #aiBox{bottom:68px;width:min(360px,calc(100vw - 32px));height:min(480px,calc(100vh - 90px));display:flex;flex-direction:column;background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);box-shadow:var(--shadow);overflow:hidden}
+      #aiBox[hidden]{display:none}
+      #aiLog{flex:1;overflow-y:auto;padding:12px;font-size:.9rem}
+      #aiLog p{margin-bottom:8px;padding:8px 12px;border-radius:10px;background:var(--bg);white-space:pre-wrap}
+      #aiLog p.me{background:var(--admin);color:#fff;margin-left:40px}
+      #aiForm{display:flex;gap:8px;padding:8px;border-top:1px solid var(--border)}
+      #aiInput{flex:1;min-width:0;padding:8px;font:inherit;border:1px solid var(--border);border-radius:9px}
+    </style>
+    <button id="aiBtn" class="btn btn-primary" type="button">Помощник</button>
+    <div id="aiBox" hidden>
+      <div id="aiLog" aria-live="polite"></div>
+      <form id="aiForm">
+        <input id="aiInput" placeholder="Что нужно оставить на хранение?" maxlength="1000" autocomplete="off">
+        <button class="btn btn-primary btn-sm">Отправить</button>
+      </form>
+    </div>`;
+    document.body.append(root);
+    const $ = (id) => root.querySelector("#" + id);
+    const add = (text, cls = "") => {
+      const p = document.createElement("p");
+      p.textContent = text;
+      p.className = cls;
+      $("aiLog").append(p);
+      $("aiLog").scrollTop = $("aiLog").scrollHeight;
+      return p;
+    };
+    add("Здравствуйте! Напишите, какие вещи и на какой срок хотите оставить, и я помогу выбрать бокс.");
+    $("aiBtn").onclick = () => ($("aiBox").hidden = !$("aiBox").hidden);
+    let busy = false;
+    $("aiForm").onsubmit = async (e) => {
+      e.preventDefault();
+      const text = $("aiInput").value.trim();
+      if (!text || busy) return;
+      busy = true;
+      $("aiInput").value = "";
+      add(text, "me");
+      chat.push({ role: "user", content: text });
+      const wait = add("Печатает…");
+      try {
+        const res = await fetch(API, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ messages: chat.slice(-11) })
+        });
+        if (!res.ok) throw new Error();
+        const { reply } = await res.json();
+        wait.textContent = reply;
+        chat.push({ role: "assistant", content: reply });
+      } catch {
+        chat.pop();
+        wait.textContent = "Не удалось получить ответ. Попробуйте ещё раз.";
+      }
+      busy = false;
+    };
+  })();
+  </script>
 </body>
 </html>
