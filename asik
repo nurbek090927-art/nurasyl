@@ -1,0 +1,1602 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>СкладОфф — Вход и регистрация</title>
+  <script src="https://accounts.google.com/gsi/client" async defer></script>
+  <style>
+    :root {
+      --bg: #f6f7f9;
+      --surface: #ffffff;
+      --text: #14171f;
+      --muted: #5c6475;
+      --accent: #ff5a1f;
+      --accent-hover: #e24912;
+      --admin: #1e293b;
+      --border: #e3e6ec;
+      --radius: 16px;
+      --shadow: 0 10px 30px rgba(20, 23, 31, 0.07);
+      --ok-bg: #edf9f0;
+      --ok-text: #166534;
+      --warn-bg: #fff8e6;
+      --warn-text: #92400e;
+      --busy-bg: #fee2e2;
+      --busy-text: #991b1b;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+    }
+
+    .container { max-width: 1180px; margin: 0 auto; padding: 0 20px; }
+
+    /* Одно общее окно входа/регистрации */
+    .auth-screen {
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+    }
+
+    .auth-card {
+      max-width: 440px;
+      width: 100%;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 28px;
+      box-shadow: var(--shadow);
+    }
+
+    .brand-top {
+      text-align: center;
+      margin-bottom: 20px;
+    }
+
+    .logo {
+      font-size: 1.55rem;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+    }
+
+    .logo span { color: var(--accent); }
+
+    .mode-switch {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      background: var(--bg);
+      padding: 4px;
+      border-radius: 11px;
+      border: 1px solid var(--border);
+      margin-bottom: 18px;
+      gap: 4px;
+    }
+
+    .mode-btn {
+      border: none;
+      background: transparent;
+      padding: 8px 12px;
+      border-radius: 8px;
+      font-size: 0.9rem;
+      font-weight: 600;
+      color: var(--muted);
+      cursor: pointer;
+    }
+
+    .mode-btn.active {
+      background: var(--surface);
+      color: var(--text);
+      box-shadow: 0 2px 6px rgba(20, 23, 31, 0.08);
+    }
+
+    .auth-title {
+      font-size: 1.25rem;
+      margin-bottom: 6px;
+      text-align: center;
+    }
+
+    .auth-sub {
+      color: var(--muted);
+      font-size: 0.9rem;
+      text-align: center;
+      margin-bottom: 20px;
+    }
+
+    .google-slot {
+      min-height: 44px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin-bottom: 14px;
+    }
+
+    .demo-row {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      margin-top: 12px;
+      padding-top: 14px;
+      border-top: 1px solid var(--border);
+    }
+
+    .demo-row small {
+      color: var(--muted);
+      font-size: 0.78rem;
+      text-align: center;
+    }
+
+    .auth-form-grid {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      text-align: left;
+    }
+
+    .auth-form-grid input {
+      width: 100%;
+      padding: 9px 11px;
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      font-size: 0.9rem;
+      background: #fff;
+      color: var(--text);
+    }
+
+    .error-msg {
+      background: var(--busy-bg);
+      color: var(--busy-text);
+      padding: 10px 12px;
+      border-radius: 10px;
+      font-size: 0.85rem;
+      margin-top: 12px;
+      display: none;
+    }
+
+    .info-msg {
+      background: var(--ok-bg);
+      color: var(--ok-text);
+      padding: 10px 12px;
+      border-radius: 10px;
+      font-size: 0.85rem;
+      margin-top: 12px;
+    }
+
+    .admin-link-footer {
+      margin-top: 20px;
+      padding-top: 14px;
+      border-top: 1px solid var(--border);
+      text-align: center;
+      font-size: 0.86rem;
+    }
+
+    .admin-link {
+      color: var(--muted);
+      text-decoration: none;
+      font-weight: 600;
+      cursor: pointer;
+      background: none;
+      border: none;
+      font-size: 0.86rem;
+    }
+
+    .admin-link:hover {
+      color: var(--text);
+      text-decoration: underline;
+    }
+
+    /* Рабочая часть */
+    .app-shell { display: none; padding-bottom: 64px; }
+    .app-shell.active { display: block; }
+
+    header {
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      position: sticky;
+      top: 0;
+      z-index: 20;
+    }
+
+    .nav {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      min-height: 68px;
+      padding: 10px 0;
+    }
+
+    .session-bar { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+    .user-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      padding: 5px 12px;
+      border-radius: 999px;
+      font-size: 0.86rem;
+    }
+
+    .db-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 0.78rem;
+      font-weight: 700;
+      background: var(--warn-bg);
+      color: var(--warn-text);
+    }
+
+    .db-badge.connected {
+      background: var(--ok-bg);
+      color: var(--ok-text);
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      padding: 10px 16px;
+      border: none;
+      border-radius: 10px;
+      font-size: 0.9rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .btn-full { width: 100%; }
+    .btn-primary { background: var(--accent); color: #fff; }
+    .btn-primary:hover { background: var(--accent-hover); }
+    .btn-admin { background: var(--admin); color: #fff; }
+    .btn-secondary { background: #eef1f6; color: var(--text); }
+    .btn-secondary.active { background: var(--text); color: #fff; }
+    .btn-danger { background: var(--busy-bg); color: var(--busy-text); }
+    .btn-sm { padding: 7px 12px; font-size: 0.82rem; border-radius: 8px; }
+
+    /* Лист пользователя */
+    .hero {
+      padding: 36px 0 24px;
+      display: grid;
+      grid-template-columns: 1.15fr 0.85fr;
+      gap: 28px;
+      align-items: start;
+    }
+
+    .hero h1 { font-size: clamp(1.9rem, 3.8vw, 2.6rem); line-height: 1.15; margin-bottom: 12px; }
+    .hero p { color: var(--muted); margin-bottom: 18px; }
+
+    .card-box {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 22px;
+      box-shadow: var(--shadow);
+    }
+
+    .card-box h2, .card-box h3 { margin-bottom: 14px; }
+    .field { margin-bottom: 14px; }
+    .field label { display: flex; justify-content: space-between; font-size: 0.88rem; color: var(--muted); margin-bottom: 6px; }
+    .field label strong { color: var(--text); }
+
+    input[type="range"] { width: 100%; accent-color: var(--accent); cursor: pointer; }
+    select, input[type="text"], input[type="tel"], input[type="number"], input[type="email"], input[type="password"], input[type="search"] {
+      width: 100%;
+      padding: 10px 12px;
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      font-size: 0.94rem;
+      background: #fff;
+      color: var(--text);
+    }
+
+    .calc-result { background: var(--bg); border-radius: 10px; padding: 14px; margin: 16px 0; }
+    .calc-price { font-size: 1.45rem; font-weight: 800; color: var(--accent); }
+    .calc-discount { font-size: 0.82rem; color: var(--ok-text); font-weight: 600; }
+
+    .section-top {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      margin: 24px 0 12px;
+    }
+
+    .region-controls {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 10px;
+      margin-bottom: 10px;
+    }
+
+    .search-controls {
+      display: grid;
+      grid-template-columns: 1fr auto;
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+
+    .location-banner {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 10px 14px;
+      font-size: 0.86rem;
+      color: var(--muted);
+      margin-bottom: 16px;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .filters { display: flex; flex-wrap: wrap; gap: 8px; }
+    .filter-btn {
+      padding: 8px 14px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      font-size: 0.88rem;
+      cursor: pointer;
+    }
+    .filter-btn.active { background: var(--text); color: #fff; border-color: var(--text); }
+
+    .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 18px; }
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 20px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+
+    .badges-row { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 10px; flex-wrap: wrap; }
+    .badge { font-size: 0.78rem; font-weight: 600; padding: 4px 10px; border-radius: 999px; background: #fff1eb; color: var(--accent); }
+    .dist-badge { font-size: 0.76rem; font-weight: 600; padding: 4px 9px; border-radius: 999px; background: #eef1f6; color: var(--text); }
+    .status-pill { font-size: 0.76rem; font-weight: 700; padding: 4px 10px; border-radius: 999px; }
+    .status-free { background: var(--ok-bg); color: var(--ok-text); }
+    .status-booked { background: var(--warn-bg); color: var(--warn-text); }
+    .status-busy { background: var(--busy-bg); color: var(--busy-text); }
+
+    .card h3 { font-size: 1.12rem; margin-bottom: 4px; }
+    .card-meta { color: var(--muted); font-size: 0.86rem; margin-bottom: 12px; }
+    .card-specs { list-style: none; font-size: 0.86rem; color: var(--muted); margin-bottom: 16px; }
+    .card-specs li { margin-bottom: 4px; }
+    .card-footer { display: flex; align-items: center; justify-content: space-between; border-top: 1px solid var(--border); padding-top: 14px; }
+    .price { font-size: 1.12rem; font-weight: 700; }
+    .price span { font-size: 0.8rem; color: var(--muted); font-weight: 400; }
+
+    /* Лист администратора */
+    .admin-header { padding: 28px 0 18px; display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px; }
+    .kpi-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; margin-bottom: 24px; }
+    .kpi { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 16px; }
+    .kpi span { display: block; font-size: 0.82rem; color: var(--muted); margin-bottom: 4px; }
+    .kpi strong { font-size: 1.45rem; }
+
+    .admin-layout { display: grid; grid-template-columns: 420px 1fr; gap: 22px; align-items: start; }
+    .admin-left-col { display: flex; flex-direction: column; gap: 22px; }
+    .table-wrap { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); overflow-x: auto; margin-bottom: 22px; box-shadow: var(--shadow); }
+    .admin-left-col .table-wrap { margin-bottom: 0; }
+    table { width: 100%; border-collapse: collapse; font-size: 0.9rem; }
+    th, td { padding: 12px 14px; text-align: left; border-bottom: 1px solid var(--border); vertical-align: middle; }
+    th { background: #fafbfd; color: var(--muted); font-size: 0.8rem; text-transform: uppercase; }
+    tr:last-child td { border-bottom: none; }
+    .actions-cell { display: flex; gap: 6px; flex-wrap: wrap; }
+
+    /* Модалка */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 18, 25, 0.55);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 50;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal { background: var(--surface); border-radius: var(--radius); max-width: 440px; width: 100%; padding: 24px; }
+    .modal-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; }
+    .close-btn { background: none; border: none; font-size: 1.4rem; cursor: pointer; color: var(--muted); }
+    .success-msg { display: none; background: var(--ok-bg); color: var(--ok-text); padding: 12px; border-radius: 10px; font-size: 0.9rem; margin-top: 12px; }
+
+    @media (max-width: 860px) {
+      .hero, .admin-layout { grid-template-columns: 1fr; }
+      .kpi-grid { grid-template-columns: repeat(2, 1fr); }
+      .search-controls, .region-controls { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <!-- ЕДИНОЕ ОКНО ВХОДА / РЕГИСТРАЦИИ -->
+  <section class="auth-screen" id="authScreen">
+    <div class="auth-card" id="authCard"></div>
+  </section>
+
+  <!-- РАБОЧАЯ ЧАСТЬ -->
+  <div class="app-shell" id="appShell">
+    <header>
+      <div class="container nav">
+        <div class="logo">Склад<span>Офф</span></div>
+        <div class="session-bar" id="sessionBar"></div>
+      </div>
+    </header>
+
+    <!-- ЛИСТ ПОЛЬЗОВАТЕЛЯ -->
+    <div id="userSheet" style="display: none;">
+      <main class="container">
+        <section class="hero">
+          <div>
+            <h1>Складские боксы и помещения под любые задачи</h1>
+            <p>
+              Аренда от 1 месяца для личных вещей, селлеров маркетплейсов и бизнеса.
+              Охрана 24/7, видеонаблюдение и удобный подъезд.
+            </p>
+          </div>
+
+          <div class="card-box">
+            <h2>Калькулятор аренды</h2>
+            <div class="field">
+              <label for="areaRange">Площадь бокса: <strong id="areaValue">10 м²</strong></label>
+              <input id="areaRange" type="range" min="2" max="100" step="1" value="10" />
+            </div>
+
+            <div class="field">
+              <label for="monthsSelect">Срок аренды</label>
+              <select id="monthsSelect">
+                <option value="1" data-discount="0">1 месяц (базовый тариф)</option>
+                <option value="3" data-discount="0.05">3 месяца (скидка 5%)</option>
+                <option value="6" data-discount="0.10">6 месяцев (скидка 10%)</option>
+                <option value="12" data-discount="0.15">12 месяцев (скидка 15%)</option>
+              </select>
+            </div>
+
+            <div class="calc-result">
+              <div class="calc-price" id="calcPrice">12 000 ₸ / мес</div>
+              <div class="calc-discount" id="calcNote">Базовая ставка: 1 200 ₸/м²</div>
+            </div>
+
+            <button class="btn btn-primary btn-full" id="openCalcModal">Забронировать расчёт</button>
+          </div>
+        </section>
+
+        <section>
+          <div class="section-top">
+            <h2>Доступные помещения</h2>
+            <div class="filters" id="filters">
+              <button class="filter-btn active" data-filter="all">Все</button>
+              <button class="filter-btn" data-filter="small">До 10 м²</button>
+              <button class="filter-btn" data-filter="medium">11–30 м²</button>
+              <button class="filter-btn" data-filter="large">От 30 м²</button>
+            </div>
+          </div>
+
+          <div class="region-controls">
+            <select id="regionSelect" aria-label="Выберите область">
+              <option value="all">Все области</option>
+            </select>
+            <select id="citySelect" aria-label="Выберите город">
+              <option value="all">Все города</option>
+            </select>
+          </div>
+
+          <div class="search-controls">
+            <input
+              id="addressSearchInput"
+              type="search"
+              placeholder="Поиск по адресу или названию (например: Абая, Северный, тракт...)"
+              aria-label="Поиск по адресу или названию"
+            />
+            <button type="button" class="btn btn-secondary" id="nearbyBtn">Рядом со мной</button>
+          </div>
+
+          <div class="location-banner" id="locationBanner">
+            <span id="locationStatusText">Выберите область и город или нажмите «Рядом со мной».</span>
+            <button type="button" class="admin-link" id="resetSearchBtn" style="font-size:0.82rem;">Сбросить фильтры</button>
+          </div>
+
+          <div class="grid" id="warehousesGrid"></div>
+        </section>
+      </main>
+    </div>
+
+    <!-- ЛИСТ АДМИНИСТРАТОРА -->
+    <div id="adminSheet" style="display: none;">
+      <div class="container">
+        <div class="admin-header">
+          <div>
+            <h1>Лист администратора</h1>
+            <p style="color: var(--muted);">Управление боксами, статусами и заявками</p>
+          </div>
+          <button class="btn btn-secondary btn-sm" id="resetDemoBtn">Сбросить демо-данные</button>
+        </div>
+
+        <div class="kpi-grid" id="adminKpi"></div>
+
+        <div class="admin-layout">
+          <div class="admin-left-col">
+            <div class="card-box">
+              <h3>Добавить новый бокс</h3>
+              <form id="addWarehouseForm">
+                <div class="field">
+                  <label for="whRegion">Область</label>
+                  <select id="whRegion" required></select>
+                </div>
+                <div class="field">
+                  <label for="whCity">Город</label>
+                  <select id="whCity" required></select>
+                </div>
+                <div class="field">
+                  <label for="whTitle">Название бокса</label>
+                  <input id="whTitle" type="text" placeholder="Бокс S-6 · Восточный" required />
+                </div>
+                <div class="field">
+                  <label for="whZone">Адрес / локация</label>
+                  <input id="whZone" type="text" placeholder="ул. Пушкина, 15" required />
+                </div>
+                <div class="field">
+                  <label for="whArea">Площадь (м²)</label>
+                  <input id="whArea" type="number" min="1" max="500" value="8" required />
+                </div>
+                <div class="field">
+                  <label for="whPrice">Цена в месяц (₸)</label>
+                  <input id="whPrice" type="number" min="500" step="100" value="9600" required />
+                </div>
+                <div class="field">
+                  <label for="whSpec">Ключевое преимущество</label>
+                  <input id="whSpec" type="text" placeholder="Охрана 24/7, сухой пол" required />
+                </div>
+                <button type="submit" class="btn btn-admin btn-full">Добавить бокс</button>
+              </form>
+            </div>
+
+            <div>
+              <h3 style="margin-bottom: 12px;">Заявки на аренду</h3>
+              <div class="table-wrap">
+                <table>
+                  <thead>
+                    <tr>
+                      <th>Клиент</th>
+                      <th>Google Email</th>
+                      <th>Телефон</th>
+                      <th>Вариант</th>
+                      <th>Время</th>
+                    </tr>
+                  </thead>
+                  <tbody id="adminLeadsBody"></tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+
+          <div>
+            <h3 style="margin-bottom: 12px;">Список помещений</h3>
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Помещение</th>
+                    <th>Площадь</th>
+                    <th>Цена/мес</th>
+                    <th>Статус</th>
+                    <th>Действия</th>
+                  </tr>
+                </thead>
+                <tbody id="adminWarehousesBody"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- МОДАЛЬНОЕ ОКНО БРОНИРОВАНИЯ -->
+  <div class="modal-backdrop" id="modalBackdrop" aria-hidden="true">
+    <div class="modal" role="dialog" aria-modal="true">
+      <div class="modal-header">
+        <h3>Бронирование помещения</h3>
+        <button class="close-btn" id="closeModal" aria-label="Закрыть">&times;</button>
+      </div>
+      <form id="bookingForm">
+        <div class="field">
+          <label for="selectedUnit">Выбранный вариант</label>
+          <input id="selectedUnit" type="text" readonly />
+        </div>
+        <div class="field">
+          <label for="userName">Ваше имя</label>
+          <input id="userName" type="text" required />
+        </div>
+        <div class="field">
+          <label for="userPhone">Телефон</label>
+          <input id="userPhone" type="tel" placeholder="+7 (777) 000-00-00" required />
+        </div>
+        <button type="submit" class="btn btn-primary btn-full">Отправить заявку</button>
+        <div class="success-msg" id="successMsg">Заявка отправлена администратору!</div>
+      </form>
+    </div>
+  </div>
+
+  <script>
+    const GOOGLE_CLIENT_ID = "YOUR_GOOGLE_CLIENT_ID.apps.googleusercontent.com";
+    const ADMIN_EMAILS = ["admin@skladoff.kz"];
+    const ADMIN_PASSWORD = "Admin2026!";
+
+    // Вставьте сюда конфиг вашего проекта из Firebase Console
+    const FIREBASE_CONFIG = {
+      apiKey: "YOUR_FIREBASE_API_KEY",
+      authDomain: "YOUR_PROJECT_ID.firebaseapp.com",
+      databaseURL: "https://YOUR_PROJECT_ID-default-rtdb.firebaseio.com",
+      projectId: "YOUR_PROJECT_ID",
+      storageBucket: "YOUR_PROJECT_ID.appspot.com",
+      messagingSenderId: "YOUR_SENDER_ID",
+      appId: "YOUR_APP_ID"
+    };
+
+    const REGIONS_DATA = {
+      "Жетысуская область": {
+        "Талдыкорган": { lat: 45.0185, lng: 78.3712 },
+        "Текели": { lat: 44.8350, lng: 78.8260 }
+      },
+      "Алматинская область": {
+        "Конаев": { lat: 43.8667, lng: 77.0636 },
+        "Талгар": { lat: 43.3036, lng: 77.2414 }
+      },
+      "г. Алматы": {
+        "Алматы": { lat: 43.2389, lng: 76.8897 }
+      },
+      "г. Астана": {
+        "Астана": { lat: 51.1694, lng: 71.4491 }
+      },
+      "Карагандинская область": {
+        "Караганда": { lat: 49.8047, lng: 73.1094 },
+        "Темиртау": { lat: 50.0544, lng: 72.9636 }
+      }
+    };
+
+    const DEFAULT_CENTER = { lat: 45.0185, lng: 78.3712, label: "Талдыкорган" };
+
+    const STORAGE_KEYS = {
+      session: "skladoff_unified_session_v1",
+      registeredUsers: "skladoff_registered_users_v1",
+      warehouses: "skladoff_warehouses_v3",
+      leads: "skladoff_leads_v1"
+    };
+
+    const CITY_WAREHOUSE_TEMPLATES = [
+      { code: "S-4", area: 4, rate: 1400, suffix: "Северный", street: "Северный проезд, 12", dLat: 0.014, dLng: 0.011, status: "free", specs: ["Высота потолков: 2.8 м", "Охрана и камеры 24/7", "Для личных вещей"] },
+      { code: "S-8", area: 8, rate: 1250, suffix: "Восточный", street: "ул. Пушкина, 24", dLat: 0.008, dLng: 0.018, status: "free", specs: ["Сухой вентилируемый пол", "Доступ по ключ-карте", "Удобно для сезонных шин"] },
+      { code: "M-15", area: 15, rate: 1150, suffix: "Центральный", street: "ул. Абая, 48", dLat: -0.004, dLng: -0.007, status: "free", specs: ["Высота потолков: 3.2 м", "Рохли и тележки на месте", "Для селлеров маркетплейсов"] },
+      { code: "M-24", area: 24, rate: 1100, suffix: "Логистический", street: "Индустриальная зона, 7", dLat: -0.012, dLng: 0.016, status: "booked", specs: ["Прямой заезд авто", "Освещение и розетка 220В", "Стеллажное хранение"] },
+      { code: "L-65", area: 65, rate: 950, suffix: "Южный терминал", street: "Южный тракт, 3", dLat: -0.018, dLng: -0.012, status: "free", specs: ["Ворота под фургон", "Охраняемая стоянка рядом", "Для оптовых партий"] }
+    ];
+
+    function buildDefaultWarehouses() {
+      const items = [];
+      let idCounter = 1;
+      Object.entries(REGIONS_DATA).forEach(([region, cities]) => {
+        Object.entries(cities).forEach(([city, coords]) => {
+          CITY_WAREHOUSE_TEMPLATES.forEach((tpl) => {
+            const rawPrice = tpl.area * tpl.rate;
+            const pricePerMonth = Math.round(rawPrice / 100) * 100;
+            items.push({
+              id: idCounter++,
+              region,
+              city,
+              title: `Бокс ${tpl.code} · ${tpl.suffix} (${city})`,
+              area: tpl.area,
+              pricePerMonth,
+              zone: `${tpl.street}, г. ${city}`,
+              lat: coords.lat + tpl.dLat,
+              lng: coords.lng + tpl.dLng,
+              status: tpl.status,
+              specs: tpl.specs.slice()
+            });
+          });
+        });
+      });
+      return items;
+    }
+
+    const defaultWarehouses = buildDefaultWarehouses();
+
+    const defaultLeads = [
+      { id: 101, name: "Мадина К.", email: "madina@gmail.com", phone: "+7 (701) 555-12-34", unit: "Бокс M-15 · Центральный (Талдыкорган) (15 м²) — 17 300 ₸/мес", createdAt: "Сегодня, 10:15" }
+    ];
+
+    const memoryFallback = {};
+
+    function cloneDefault(fallback) {
+      return JSON.parse(JSON.stringify(fallback));
+    }
+
+    function loadData(key, fallback) {
+      try {
+        const raw = window.localStorage.getItem(key);
+        return raw ? JSON.parse(raw) : cloneDefault(fallback);
+      } catch {
+        return key in memoryFallback ? cloneDefault(memoryFallback[key]) : cloneDefault(fallback);
+      }
+    }
+
+    function saveItem(key, value) {
+      const serialized = JSON.stringify(value);
+      memoryFallback[key] = JSON.parse(serialized);
+      try {
+        window.localStorage.setItem(key, serialized);
+      } catch {
+        // Игнорируем ограничение хранилища в среде без localStorage
+      }
+    }
+
+    function normalizeUsers(list) {
+      if (!Array.isArray(list)) return [];
+      return list
+        .map((item) => typeof item === "string"
+          ? { email: item.toLowerCase(), name: item.split("@")[0] || "Пользователь" }
+          : { email: String(item.email || "").toLowerCase(), name: item.name || "Пользователь" })
+        .filter((u) => u.email);
+    }
+
+    function normalizeWarehouses(list) {
+      if (!Array.isArray(list) || list.length === 0) return cloneDefault(defaultWarehouses);
+      const firstRegion = Object.keys(REGIONS_DATA)[0];
+      const firstCity = Object.keys(REGIONS_DATA[firstRegion])[0];
+      return list.map((w, idx) => {
+        const fallback = defaultWarehouses[idx % defaultWarehouses.length];
+        const region = w.region && REGIONS_DATA[w.region] ? w.region : (fallback.region || firstRegion);
+        const city = w.city && REGIONS_DATA[region][w.city] ? w.city : Object.keys(REGIONS_DATA[region])[0] || firstCity;
+        const coords = REGIONS_DATA[region][city];
+        const lat = typeof w.lat === "number" ? w.lat : coords.lat + (idx * 0.004 - 0.006);
+        const lng = typeof w.lng === "number" ? w.lng : coords.lng + (idx * 0.005 - 0.007);
+        return { ...w, region, city, lat, lng };
+      });
+    }
+
+    function normalizeLeads(list) {
+      if (!Array.isArray(list)) return cloneDefault(defaultLeads);
+      return list.filter((l) => l && (l.name || l.phone || l.unit));
+    }
+
+    let session = loadData(STORAGE_KEYS.session, null);
+    let registeredUsers = normalizeUsers(loadData(STORAGE_KEYS.registeredUsers, [
+      { email: "user@gmail.com", name: "Пользователь Google" }
+    ]));
+    let warehouses = normalizeWarehouses(loadData(STORAGE_KEYS.warehouses, defaultWarehouses));
+    let leads = normalizeLeads(loadData(STORAGE_KEYS.leads, defaultLeads));
+
+    let authStep = "user";
+    let userMode = "login";
+    let currentFilter = "all";
+    let selectedRegion = "all";
+    let selectedCity = "all";
+    let searchQuery = "";
+    let sortByNearest = false;
+    let userCoords = null;
+    let locationMessage = "Выберите область и город или нажмите «Рядом со мной».";
+    let authErrorText = "";
+    let authInfoText = "";
+    let firebaseStatus = { connected: false, label: "Локальный режим (укажите FIREBASE_CONFIG)" };
+    let firebaseDbApi = null;
+
+    function escapeHtml(value) {
+      return String(value ?? "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#39;");
+    }
+
+    function saveState() {
+      saveItem(STORAGE_KEYS.session, session);
+      saveItem(STORAGE_KEYS.registeredUsers, registeredUsers);
+      saveItem(STORAGE_KEYS.warehouses, warehouses);
+      saveItem(STORAGE_KEYS.leads, leads);
+    }
+
+    async function syncSharedCollections(nextWarehouses, nextLeads) {
+      warehouses = normalizeWarehouses(nextWarehouses);
+      leads = normalizeLeads(nextLeads);
+      saveState();
+
+      if (firebaseDbApi?.saveCollections) {
+        try {
+          await firebaseDbApi.saveCollections(warehouses, leads);
+        } catch (err) {
+          console.warn("Firebase RTDB write fallback:", err);
+        }
+      }
+    }
+
+    function refreshActiveSheet() {
+      if (!session) return;
+      if (session.role === "admin") {
+        renderAdmin();
+      } else {
+        renderWarehouses(currentFilter);
+      }
+    }
+
+    function calcDistanceKm(lat1, lng1, lat2, lng2) {
+      const toRad = (deg) => (deg * Math.PI) / 180;
+      const R = 6371;
+      const dLat = toRad(lat2 - lat1);
+      const dLng = toRad(lng2 - lng1);
+      const a =
+        Math.sin(dLat / 2) * Math.sin(dLat / 2) +
+        Math.cos(toRad(lat1)) * Math.cos(toRad(lat2)) *
+        Math.sin(dLng / 2) * Math.sin(dLng / 2);
+      return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+    }
+
+    function getReferencePoint() {
+      if (userCoords) return { lat: userCoords.lat, lng: userCoords.lng, label: "вас" };
+      if (selectedRegion !== "all" && selectedCity !== "all" && REGIONS_DATA[selectedRegion]?.[selectedCity]) {
+        const c = REGIONS_DATA[selectedRegion][selectedCity];
+        return { lat: c.lat, lng: c.lng, label: `г. ${selectedCity}` };
+      }
+      if (selectedRegion !== "all" && REGIONS_DATA[selectedRegion]) {
+        const firstCityName = Object.keys(REGIONS_DATA[selectedRegion])[0];
+        const c = REGIONS_DATA[selectedRegion][firstCityName];
+        return { lat: c.lat, lng: c.lng, label: selectedRegion };
+      }
+      return { lat: DEFAULT_CENTER.lat, lng: DEFAULT_CENTER.lng, label: DEFAULT_CENTER.label };
+    }
+
+    function getDistanceForWarehouse(item) {
+      const ref = getReferencePoint();
+      return calcDistanceKm(ref.lat, ref.lng, item.lat, item.lng);
+    }
+
+    function formatDistance(km) {
+      if (km < 1) return `${Math.round(km * 1000)} м`;
+      return `${km.toFixed(1)} км`;
+    }
+
+    function populateRegionCitySelectors() {
+      const regionSelect = document.getElementById("regionSelect");
+      const citySelect = document.getElementById("citySelect");
+      const whRegion = document.getElementById("whRegion");
+      const whCity = document.getElementById("whCity");
+
+      if (regionSelect) {
+        const regions = Object.keys(REGIONS_DATA);
+        regionSelect.innerHTML = `<option value="all">Все области</option>` +
+          regions.map((r) => `<option value="${escapeHtml(r)}" ${selectedRegion === r ? "selected" : ""}>${escapeHtml(r)}</option>`).join("");
+      }
+
+      if (citySelect) {
+        const cities = selectedRegion !== "all" && REGIONS_DATA[selectedRegion]
+          ? Object.keys(REGIONS_DATA[selectedRegion])
+          : Object.values(REGIONS_DATA).flatMap((obj) => Object.keys(obj));
+        const uniqueCities = Array.from(new Set(cities));
+        citySelect.innerHTML = `<option value="all">Все города</option>` +
+          uniqueCities.map((c) => `<option value="${escapeHtml(c)}" ${selectedCity === c ? "selected" : ""}>${escapeHtml(c)}</option>`).join("");
+      }
+
+      if (whRegion && whCity) {
+        const currentWhRegion = whRegion.value && REGIONS_DATA[whRegion.value] ? whRegion.value : Object.keys(REGIONS_DATA)[0];
+        whRegion.innerHTML = Object.keys(REGIONS_DATA)
+          .map((r) => `<option value="${escapeHtml(r)}" ${currentWhRegion === r ? "selected" : ""}>${escapeHtml(r)}</option>`)
+          .join("");
+        const citiesForWh = Object.keys(REGIONS_DATA[currentWhRegion]);
+        const currentWhCity = whCity.value && citiesForWh.includes(whCity.value) ? whCity.value : citiesForWh[0];
+        whCity.innerHTML = citiesForWh
+          .map((c) => `<option value="${escapeHtml(c)}" ${currentWhCity === c ? "selected" : ""}>${escapeHtml(c)}</option>`)
+          .join("");
+      }
+    }
+
+    function decodeJwtPayload(token) {
+      const base64Url = token.split(".")[1];
+      const base64 = base64Url.replace(/-/g, "+").replace(/_/g, "/");
+      const jsonPayload = decodeURIComponent(
+        atob(base64)
+          .split("")
+          .map((c) => "%" + ("00" + c.charCodeAt(0).toString(16)).slice(-2))
+          .join("")
+      );
+      return JSON.parse(jsonPayload);
+    }
+
+    function completeAuth(email, name, requestedRole, options = {}) {
+      const normalized = (email || "").trim().toLowerCase();
+      authErrorText = "";
+      authInfoText = "";
+
+      if (!normalized || !normalized.includes("@")) {
+        authErrorText = "Введите корректный email-адрес.";
+        renderAuthCard();
+        return;
+      }
+
+      if (requestedRole === "admin") {
+        const isAdmin = ADMIN_EMAILS.map((e) => e.toLowerCase()).includes(normalized);
+        if (!isAdmin) {
+          authErrorText = `Аккаунт ${email} не имеет прав администратора.`;
+          renderAuthCard();
+          return;
+        }
+        session = { name: name || "Администратор СкладОфф", email: normalized, role: "admin" };
+        saveState();
+        renderView();
+        return;
+      }
+
+      const existingUser = registeredUsers.find((u) => u.email === normalized);
+
+      if (userMode === "login" && !existingUser) {
+        authErrorText = `Аккаунт ${normalized} ещё не зарегистрирован. Переключитесь на «Регистрация» или нажмите «Быстрый вход (user@gmail.com)».`;
+        renderAuthCard();
+        return;
+      }
+
+      const finalName = (name || "").trim() || existingUser?.name || normalized.split("@")[0];
+
+      if (!existingUser) {
+        registeredUsers.push({ email: normalized, name: finalName });
+      } else if (name && name.trim()) {
+        existingUser.name = name.trim();
+      }
+
+      if (options.stayOnLoginAfterRegister) {
+        userMode = "login";
+        authInfoText = `Аккаунт ${normalized} зарегистрирован! Теперь можно войти через «Вход» или сразу открыть кабинет.`;
+        saveState();
+        renderAuthCard();
+        return;
+      }
+
+      session = { name: finalName, email: normalized, role: "user" };
+      saveState();
+      renderView();
+    }
+
+    window.submitAdminCredentials = function (event) {
+      event.preventDefault();
+      const loginVal = (document.getElementById("adminLoginInput")?.value || "").trim().toLowerCase();
+      const passwordVal = document.getElementById("adminPasswordInput")?.value || "";
+      authErrorText = "";
+
+      const allowedAdmins = ADMIN_EMAILS.map((e) => e.toLowerCase());
+      if (!allowedAdmins.includes(loginVal) || passwordVal !== ADMIN_PASSWORD) {
+        authErrorText = "Неверный логин или пароль администратора.";
+        renderAuthCard();
+        return;
+      }
+
+      session = { name: "Администратор СкладОфф", email: loginVal, role: "admin" };
+      saveState();
+      renderView();
+    };
+
+    window.handleGoogleCredential = function (response) {
+      const payload = decodeJwtPayload(response.credential);
+      completeAuth(payload.email, payload.name, authStep);
+    };
+
+    window.submitManualUserAuth = function (event) {
+      event.preventDefault();
+      const nameInput = document.getElementById("manualName");
+      const emailInput = document.getElementById("manualEmail");
+      const stayAfterReg = Boolean(document.getElementById("stayAfterRegister")?.checked);
+      const name = nameInput ? nameInput.value : "";
+      const email = emailInput ? emailInput.value : "";
+
+      completeAuth(email, name, "user", {
+        stayOnLoginAfterRegister: userMode === "register" && stayAfterReg
+      });
+    };
+
+    window.demoExistingUserLogin = function () {
+      userMode = "login";
+      completeAuth("user@gmail.com", "Пользователь Google", "user");
+    };
+
+    window.fillDemoRegistrationData = function () {
+      const suffix = Date.now().toString().slice(-4);
+      const nameEl = document.getElementById("manualName");
+      const emailEl = document.getElementById("manualEmail");
+      if (nameEl && !nameEl.value.trim()) nameEl.value = `Клиент ${suffix}`;
+      if (emailEl) emailEl.value = `client_${suffix}@gmail.com`;
+    };
+
+    window.demoAdminAuth = function () {
+      completeAuth(ADMIN_EMAILS[0], "Администратор СкладОфф", "admin");
+    };
+
+    window.setUserMode = function (mode) {
+      userMode = mode;
+      authErrorText = "";
+      authInfoText = "";
+      renderAuthCard();
+    };
+
+    window.openAdminAuth = function () {
+      authStep = "admin";
+      authErrorText = "";
+      authInfoText = "";
+      renderAuthCard();
+    };
+
+    window.backToUserAuth = function () {
+      authStep = "user";
+      authErrorText = "";
+      authInfoText = "";
+      renderAuthCard();
+    };
+
+    window.logoutSession = function () {
+      session = null;
+      authStep = "user";
+      authErrorText = "";
+      authInfoText = "";
+      saveState();
+      if (window.google?.accounts?.id) {
+        google.accounts.id.disableAutoSelect();
+      }
+      renderView();
+    };
+
+    function renderAuthCard() {
+      const card = document.getElementById("authCard");
+
+      if (authStep === "admin") {
+        card.innerHTML = `
+          <div class="brand-top">
+            <div class="logo">Склад<span>Офф</span></div>
+          </div>
+          <h2 class="auth-title">Вход для администратора</h2>
+          <p class="auth-sub">Войдите по логину и паролю или через Google</p>
+          <form class="auth-form-grid" onsubmit="submitAdminCredentials(event)">
+            <input id="adminLoginInput" type="email" placeholder="Логин (admin@skladoff.kz)" value="${escapeHtml(ADMIN_EMAILS[0])}" required />
+            <input id="adminPasswordInput" type="password" placeholder="Пароль" required />
+            <button type="submit" class="btn btn-admin btn-full">Войти по логину и паролю</button>
+          </form>
+          <div class="demo-row">
+            <small>Данные по умолчанию: логин <strong>${escapeHtml(ADMIN_EMAILS[0])}</strong>, пароль <strong>${escapeHtml(ADMIN_PASSWORD)}</strong></small>
+            <button type="button" class="btn btn-secondary btn-full btn-sm" onclick="demoAdminAuth()">Быстрый демо-вход в админку</button>
+          </div>
+          <div class="google-slot" id="googleBtnSlot" style="margin-top:12px;margin-bottom:0;"></div>
+          ${authErrorText ? `<div class="error-msg" style="display:block;">${escapeHtml(authErrorText)}</div>` : ""}
+          <div class="admin-link-footer">
+            <button class="admin-link" onclick="backToUserAuth()">← Вернуться ко входу / регистрации пользователя</button>
+          </div>
+        `;
+      } else {
+        const isRegister = userMode === "register";
+        card.innerHTML = `
+          <div class="brand-top">
+            <div class="logo">Склад<span>Офф</span></div>
+          </div>
+          <div class="mode-switch">
+            <button class="mode-btn ${!isRegister ? "active" : ""}" onclick="setUserMode('login')">Вход</button>
+            <button class="mode-btn ${isRegister ? "active" : ""}" onclick="setUserMode('register')">Регистрация</button>
+          </div>
+          <h2 class="auth-title">${isRegister ? "Регистрация пользователя" : "Вход для пользователя"}</h2>
+          <p class="auth-sub">
+            ${isRegister
+              ? "Создайте аккаунт через Google или заполните форму ниже без Google Cloud"
+              : "Войдите через Google или по зарегистрированному email"}
+          </p>
+          <div class="google-slot" id="googleBtnSlot"></div>
+          <div class="demo-row">
+            <small>${isRegister ? "Регистрация без Google Cloud:" : "Вход без Google Cloud:"}</small>
+            <form class="auth-form-grid" onsubmit="submitManualUserAuth(event)">
+              ${isRegister ? `<input id="manualName" type="text" placeholder="Ваше имя (например, Алия)" required />` : ""}
+              <input id="manualEmail" type="email" placeholder="Ваш email (например, aliya@gmail.com)" required />
+              ${isRegister ? `
+                <label style="display:flex;align-items:center;gap:8px;font-size:0.8rem;color:var(--muted);cursor:pointer;">
+                  <input id="stayAfterRegister" type="checkbox" style="width:auto;" />
+                  <span>Только создать аккаунт и перейти на вкладку «Вход»</span>
+                </label>
+              ` : ""}
+              <button type="submit" class="btn btn-primary btn-full btn-sm">
+                ${isRegister ? "Зарегистрировать аккаунт" : "Войти по email"}
+              </button>
+            </form>
+            ${isRegister
+              ? `<button type="button" class="btn btn-secondary btn-full btn-sm" onclick="fillDemoRegistrationData()">Подставить тестовые данные для регистрации</button>`
+              : `<button type="button" class="btn btn-secondary btn-full btn-sm" onclick="demoExistingUserLogin()">Быстрый демо-вход (user@gmail.com)</button>`}
+          </div>
+          ${authInfoText ? `<div class="info-msg">${escapeHtml(authInfoText)}</div>` : ""}
+          ${authErrorText ? `<div class="error-msg" style="display:block;">${escapeHtml(authErrorText)}</div>` : ""}
+          <div class="admin-link-footer">
+            <button class="admin-link" onclick="openAdminAuth()">Вход для администратора</button>
+          </div>
+        `;
+      }
+
+      const hasRealClientId = GOOGLE_CLIENT_ID && !GOOGLE_CLIENT_ID.startsWith("YOUR_GOOGLE_CLIENT_ID");
+      const slot = document.getElementById("googleBtnSlot");
+      if (hasRealClientId && window.google?.accounts?.id && slot) {
+        google.accounts.id.initialize({
+          client_id: GOOGLE_CLIENT_ID,
+          callback: window.handleGoogleCredential
+        });
+        google.accounts.id.renderButton(slot, {
+          theme: authStep === "admin" ? "filled_black" : "outline",
+          size: "large",
+          text: userMode === "register" && authStep === "user" ? "signup_with" : "signin_with",
+          width: 300
+        });
+      } else if (slot) {
+        slot.innerHTML = `<span style="font-size:0.8rem;color:var(--muted);">Кнопка Google появится после указания GOOGLE_CLIENT_ID</span>`;
+      }
+    }
+
+    function renderView() {
+      const authScreen = document.getElementById("authScreen");
+      const appShell = document.getElementById("appShell");
+      const userSheet = document.getElementById("userSheet");
+      const adminSheet = document.getElementById("adminSheet");
+
+      if (!session) {
+        authScreen.style.display = "flex";
+        appShell.classList.remove("active");
+        renderAuthCard();
+        return;
+      }
+
+      authScreen.style.display = "none";
+      appShell.classList.add("active");
+
+      document.getElementById("sessionBar").innerHTML = `
+        <span class="db-badge ${firebaseStatus.connected ? "connected" : ""}">${escapeHtml(firebaseStatus.label)}</span>
+        <div class="user-chip">
+          <strong>${session.role === "admin" ? "Лист администратора" : "Лист пользователя"}</strong>
+          <span>·</span>
+          <span>${escapeHtml(session.name)} (${escapeHtml(session.email)})</span>
+        </div>
+        <button class="btn btn-secondary btn-sm" onclick="logoutSession()">Выйти</button>
+      `;
+
+      populateRegionCitySelectors();
+
+      if (session.role === "admin") {
+        userSheet.style.display = "none";
+        adminSheet.style.display = "block";
+        renderAdmin();
+      } else {
+        adminSheet.style.display = "none";
+        userSheet.style.display = "block";
+        renderWarehouses(currentFilter);
+        updateCalculator();
+      }
+    }
+
+    function getCategoryByArea(area) {
+      if (area <= 10) return "small";
+      if (area <= 30) return "medium";
+      return "large";
+    }
+
+    function statusLabel(status) {
+      if (status === "free") return { text: "Свободен", cls: "status-free" };
+      if (status === "booked") return { text: "Бронь", cls: "status-booked" };
+      return { text: "Занят", cls: "status-busy" };
+    }
+
+    function renderWarehouses(filter = "all") {
+      currentFilter = filter;
+      const grid = document.getElementById("warehousesGrid");
+      const statusTextEl = document.getElementById("locationStatusText");
+      const nearbyBtn = document.getElementById("nearbyBtn");
+      const ref = getReferencePoint();
+
+      const query = searchQuery.trim().toLowerCase();
+
+      let list = warehouses.map((item) => ({
+        ...item,
+        distanceKm: getDistanceForWarehouse(item)
+      }));
+
+      if (selectedRegion !== "all") {
+        list = list.filter((item) => item.region === selectedRegion);
+      }
+
+      if (selectedCity !== "all") {
+        list = list.filter((item) => item.city === selectedCity);
+      }
+
+      if (filter !== "all") {
+        list = list.filter((item) => getCategoryByArea(item.area) === filter);
+      }
+
+      if (query) {
+        list = list.filter((item) => {
+          const hay = `${item.region} ${item.city} ${item.title} ${item.zone} ${item.specs.join(" ")}`.toLowerCase();
+          return hay.includes(query);
+        });
+      }
+
+      if (sortByNearest || selectedRegion !== "all" || selectedCity !== "all") {
+        list.sort((a, b) => a.distanceKm - b.distanceKm);
+      }
+
+      if (statusTextEl) {
+        const regText = selectedRegion === "all" ? "все области" : selectedRegion;
+        const cityText = selectedCity === "all" ? "все города" : `г. ${selectedCity}`;
+        statusTextEl.textContent = `${locationMessage} · Найдено: ${list.length} · Фильтр: ${regText}, ${cityText} (ориентир: ${ref.label}).`;
+      }
+      if (nearbyBtn) nearbyBtn.classList.toggle("active", sortByNearest);
+
+      grid.innerHTML = list.length
+        ? list.map((item) => {
+            const st = statusLabel(item.status);
+            const canBook = item.status === "free";
+            const summary = `${item.title} (${item.area} м²) — ${item.pricePerMonth.toLocaleString("ru-RU")} ₸/мес`;
+            const distLabel = `${formatDistance(item.distanceKm)} до ${ref.label}`;
+            return `
+              <article class="card">
+                <div>
+                  <div class="badges-row">
+                    <span class="badge">${item.area} м²</span>
+                    <span class="dist-badge">${escapeHtml(distLabel)}</span>
+                    <span class="status-pill ${st.cls}">${st.text}</span>
+                  </div>
+                  <h3>${escapeHtml(item.title)}</h3>
+                  <div class="card-meta">${escapeHtml(item.region)}, г. ${escapeHtml(item.city)} · ${escapeHtml(item.zone)}</div>
+                  <ul class="card-specs">${item.specs.map((s) => `<li>• ${escapeHtml(s)}</li>`).join("")}</ul>
+                </div>
+                <div class="card-footer">
+                  <div class="price">${item.pricePerMonth.toLocaleString("ru-RU")} ₸ <span>/ мес</span></div>
+                  <button
+                    class="btn btn-sm ${canBook ? "btn-primary" : "btn-secondary"}"
+                    ${canBook ? `onclick="openBookingModal('${escapeHtml(summary).replace(/'/g, "&#39;")}')"` : "disabled"}
+                  >
+                    ${canBook ? "Выбрать" : "Недоступен"}
+                  </button>
+                </div>
+              </article>
+            `;
+          }).join("")
+        : `<p style="color:var(--muted);">По выбранной области, городу, адресу или фильтру подходящих боксов не найдено.</p>`;
+    }
+
+    document.querySelectorAll(".filter-btn").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll(".filter-btn").forEach((b) => b.classList.remove("active"));
+        btn.classList.add("active");
+        renderWarehouses(btn.dataset.filter);
+      });
+    });
+
+    const regionSelect = document.getElementById("regionSelect");
+    const citySelect = document.getElementById("citySelect");
+
+    regionSelect.addEventListener("change", (e) => {
+      selectedRegion = e.target.value;
+      selectedCity = "all";
+      populateRegionCitySelectors();
+      renderWarehouses(currentFilter);
+    });
+
+    citySelect.addEventListener("change", (e) => {
+      selectedCity = e.target.value;
+      renderWarehouses(currentFilter);
+    });
+
+    const addressSearchInput = document.getElementById("addressSearchInput");
+    addressSearchInput.addEventListener("input", (e) => {
+      searchQuery = e.target.value;
+      renderWarehouses(currentFilter);
+    });
+
+    document.getElementById("nearbyBtn").addEventListener("click", () => {
+      if (sortByNearest && userCoords) {
+        sortByNearest = false;
+        locationMessage = `Ваши координаты сохранены. Сортировка «Рядом со мной» отключена.`;
+        renderWarehouses(currentFilter);
+        return;
+      }
+
+      sortByNearest = true;
+      if (!navigator.geolocation) {
+        locationMessage = "Геолокация недоступна в этом браузере. Расчёт ведётся от выбранного города или центра.";
+        renderWarehouses(currentFilter);
+        return;
+      }
+
+      locationMessage = "Определяем ваше местоположение...";
+      renderWarehouses(currentFilter);
+
+      navigator.geolocation.getCurrentPosition(
+        (pos) => {
+          userCoords = { lat: pos.coords.latitude, lng: pos.coords.longitude };
+          locationMessage = `Показаны боксы рядом с вами (${userCoords.lat.toFixed(4)}, ${userCoords.lng.toFixed(4)})`;
+          renderWarehouses(currentFilter);
+        },
+        () => {
+          locationMessage = "Доступ к геолокации не разрешён — расчёт идёт от выбранного города или центра.";
+          renderWarehouses(currentFilter);
+        },
+        { timeout: 6000 }
+      );
+    });
+
+    document.getElementById("resetSearchBtn").addEventListener("click", () => {
+      selectedRegion = "all";
+      selectedCity = "all";
+      searchQuery = "";
+      sortByNearest = false;
+      userCoords = null;
+      addressSearchInput.value = "";
+      locationMessage = "Выберите область и город или нажмите «Рядом со мной».";
+      populateRegionCitySelectors();
+      document.querySelectorAll(".filter-btn").forEach((b) => {
+        b.classList.toggle("active", b.dataset.filter === "all");
+      });
+      renderWarehouses("all");
+    });
+
+    const areaRange = document.getElementById("areaRange");
+    const areaValue = document.getElementById("areaValue");
+    const monthsSelect = document.getElementById("monthsSelect");
+    const calcPrice = document.getElementById("calcPrice");
+    const calcNote = document.getElementById("calcNote");
+
+    function getRateByArea(area) {
+      if (area <= 10) return 1200;
+      if (area <= 30) return 1050;
+      return 920;
+    }
+
+    function updateCalculator() {
+      const area = Number(areaRange.value);
+      const selectedOption = monthsSelect.options[monthsSelect.selectedIndex];
+      const discount = Number(selectedOption.dataset.discount);
+      const baseRate = getRateByArea(area);
+      const monthly = Math.round(area * baseRate * (1 - discount));
+
+      areaValue.textContent = `${area} м²`;
+      calcPrice.textContent = `${monthly.toLocaleString("ru-RU")} ₸ / мес`;
+      calcNote.textContent = discount > 0
+        ? `Ставка ${baseRate.toLocaleString("ru-RU")} ₸/м², скидка ${Math.round(discount * 100)}%`
+        : `Базовая ставка: ${baseRate.toLocaleString("ru-RU")} ₸/м²`;
+    }
+
+    areaRange.addEventListener("input", updateCalculator);
+    monthsSelect.addEventListener("change", updateCalculator);
+
+    const modalBackdrop = document.getElementById("modalBackdrop");
+    const selectedUnit = document.getElementById("selectedUnit");
+    const bookingForm = document.getElementById("bookingForm");
+    const successMsg = document.getElementById("successMsg");
+
+    window.openBookingModal = function (summaryText) {
+      successMsg.style.display = "none";
+      bookingForm.reset();
+      selectedUnit.value = summaryText;
+      document.getElementById("userName").value = session?.name || "";
+      modalBackdrop.classList.add("open");
+    };
+
+    document.getElementById("openCalcModal").addEventListener("click", () => {
+      const cityPart = selectedCity !== "all" ? `, г. ${selectedCity}` : "";
+      openBookingModal(`Расчёт${cityPart}: ${areaRange.value} м² на ${monthsSelect.value} мес. (${calcPrice.textContent})`);
+    });
+
+    document.getElementById("closeModal").addEventListener("click", () => modalBackdrop.classList.remove("open"));
+    modalBackdrop.addEventListener("click", (e) => {
+      if (e.target === modalBackdrop) modalBackdrop.classList.remove("open");
+    });
+
+    bookingForm.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const now = new Date().toLocaleTimeString("ru-RU", { hour: "2-digit", minute: "2-digit" });
+      const nextLeads = [
+        {
+          id: Date.now(),
+          name: document.getElementById("userName").value.trim(),
+          email: session?.email || "—",
+          phone: document.getElementById("userPhone").value.trim(),
+          unit: selectedUnit.value,
+          createdAt: `Сегодня, ${now}`
+        },
+        ...leads
+      ];
+      await syncSharedCollections(warehouses, nextLeads);
+      if (session?.role === "admin") renderAdmin();
+      successMsg.style.display = "block";
+      setTimeout(() => {
+        modalBackdrop.classList.remove("open");
+        successMsg.style.display = "none";
+      }, 900);
+    });
+
+    window.setWarehouseStatus = async function (id, nextStatus) {
+      const nextWarehouses = warehouses.map((item) => item.id === id ? { ...item, status: nextStatus } : item);
+      await syncSharedCollections(nextWarehouses, leads);
+      renderAdmin();
+    };
+
+    window.deleteWarehouse = async function (id) {
+      const nextWarehouses = warehouses.filter((item) => item.id !== id);
+      await syncSharedCollections(nextWarehouses, leads);
+      renderAdmin();
+    };
+
+    document.getElementById("whRegion").addEventListener("change", () => {
+      populateRegionCitySelectors();
+    });
+
+    document.getElementById("addWarehouseForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const region = document.getElementById("whRegion").value;
+      const city = document.getElementById("whCity").value;
+      const title = document.getElementById("whTitle").value.trim();
+      const zone = document.getElementById("whZone").value.trim();
+      const area = Number(document.getElementById("whArea").value);
+      const pricePerMonth = Number(document.getElementById("whPrice").value);
+      const spec = document.getElementById("whSpec").value.trim();
+
+      const cityCoords = REGIONS_DATA[region]?.[city] || DEFAULT_CENTER;
+      const jitterLat = ((warehouses.length % 5) - 2) * 0.008;
+      const jitterLng = (((warehouses.length + 1) % 5) - 2) * 0.011;
+
+      const nextWarehouses = [
+        {
+          id: Date.now(),
+          region,
+          city,
+          title,
+          zone,
+          area,
+          pricePerMonth,
+          lat: cityCoords.lat + jitterLat,
+          lng: cityCoords.lng + jitterLng,
+          status: "free",
+          specs: [spec]
+        },
+        ...warehouses
+      ];
+      await syncSharedCollections(nextWarehouses, leads);
+      e.target.reset();
+      document.getElementById("whArea").value = "8";
+      document.getElementById("whPrice").value = "9600";
+      populateRegionCitySelectors();
+      renderAdmin();
+    });
+
+    document.getElementById("resetDemoBtn").addEventListener("click", async () => {
+      await syncSharedCollections(cloneDefault(defaultWarehouses), cloneDefault(defaultLeads));
+      renderAdmin();
+    });
+
+    function renderAdmin() {
+      const freeCount = warehouses.filter((w) => w.status === "free").length;
+      const bookedCount = warehouses.filter((w) => w.status === "booked").length;
+
+      document.getElementById("adminKpi").innerHTML = `
+        <div class="kpi"><span>Всего боксов</span><strong>${warehouses.length}</strong></div>
+        <div class="kpi"><span>Свободно</span><strong>${freeCount}</strong></div>
+        <div class="kpi"><span>В брони</span><strong>${bookedCount}</strong></div>
+        <div class="kpi"><span>Заявок</span><strong>${leads.length}</strong></div>
+      `;
+
+      document.getElementById("adminWarehousesBody").innerHTML = warehouses.map((w) => {
+        const st = statusLabel(w.status);
+        return `
+          <tr>
+            <td>
+              <strong>${escapeHtml(w.title)}</strong><br />
+              <small style="color:var(--muted);">${escapeHtml(w.region)}, г. ${escapeHtml(w.city)} · ${escapeHtml(w.zone)}</small>
+            </td>
+            <td>${w.area} м²</td>
+            <td>${Number(w.pricePerMonth).toLocaleString("ru-RU")} ₸</td>
+            <td><span class="status-pill ${st.cls}">${st.text}</span></td>
+            <td>
+              <div class="actions-cell">
+                <button class="btn btn-secondary btn-sm" onclick="setWarehouseStatus(${w.id}, 'free')">Свободен</button>
+                <button class="btn btn-secondary btn-sm" onclick="setWarehouseStatus(${w.id}, 'booked')">Бронь</button>
+                <button class="btn btn-secondary btn-sm" onclick="setWarehouseStatus(${w.id}, 'busy')">Занят</button>
+                <button class="btn btn-danger btn-sm" onclick="deleteWarehouse(${w.id})">Удалить</button>
+              </div>
+            </td>
+          </tr>
+        `;
+      }).join("");
+
+      document.getElementById("adminLeadsBody").innerHTML = leads.map((l) => `
+        <tr>
+          <td>${escapeHtml(l.name)}</td>
+          <td>${escapeHtml(l.email)}</td>
+          <td>${escapeHtml(l.phone)}</td>
+          <td>${escapeHtml(l.unit)}</td>
+          <td>${escapeHtml(l.createdAt)}</td>
+        </tr>
+      `).join("");
+    }
+
+    async function initFirebaseRealtimeDatabase() {
+      const hasConfig =
+        FIREBASE_CONFIG.databaseURL &&
+        !FIREBASE_CONFIG.databaseURL.includes("YOUR_PROJECT_ID") &&
+        FIREBASE_CONFIG.apiKey &&
+        !FIREBASE_CONFIG.apiKey.includes("YOUR_FIREBASE_API_KEY");
+
+      if (!hasConfig) {
+        firebaseStatus = { connected: false, label: "Локальный режим (укажите FIREBASE_CONFIG)" };
+        renderView();
+        return;
+      }
+
+      try {
+        const [{ initializeApp }, { getDatabase, ref, set, onValue }] = await Promise.all([
+          import("https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js"),
+          import("https://www.gstatic.com/firebasejs/10.12.0/firebase-database.js")
+        ]);
+
+        const app = initializeApp(FIREBASE_CONFIG);
+        const db = getDatabase(app);
+        const warehousesRef = ref(db, "skladoff/warehouses");
+        const leadsRef = ref(db, "skladoff/leads");
+
+        firebaseDbApi = {
+          async saveCollections(nextWarehouses, nextLeads) {
+            await Promise.all([
+              set(warehousesRef, nextWarehouses),
+              set(leadsRef, nextLeads)
+            ]);
+          }
+        };
+
+        firebaseStatus = { connected: true, label: "Firebase RTDB подключена" };
+        renderView();
+
+        onValue(warehousesRef, (snap) => {
+          const val = snap.val();
+          if (Array.isArray(val) && val.length > 0) {
+            warehouses = normalizeWarehouses(val);
+          } else {
+            set(warehousesRef, warehouses).catch(() => {});
+          }
+          saveItem(STORAGE_KEYS.warehouses, warehouses);
+          refreshActiveSheet();
+        }, (err) => {
+          console.warn("Firebase warehouses listener error:", err);
+          firebaseStatus = { connected: false, label: "RTDB: проверьте Rules" };
+          renderView();
+        });
+
+        onValue(leadsRef, (snap) => {
+          const val = snap.val();
+          if (Array.isArray(val)) {
+            leads = normalizeLeads(val);
+          } else {
+            set(leadsRef, leads).catch(() => {});
+          }
+          saveItem(STORAGE_KEYS.leads, leads);
+          refreshActiveSheet();
+        }, (err) => {
+          console.warn("Firebase leads listener error:", err);
+        });
+      } catch (err) {
+        console.warn("Firebase init error:", err);
+        firebaseStatus = { connected: false, label: "Локальный режим (ошибка RTDB)" };
+        renderView();
+      }
+    }
+
+    renderView();
+    initFirebaseRealtimeDatabase();
+  </script>
+</body>
+</html>
