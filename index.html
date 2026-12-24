@@ -664,6 +664,7 @@
         </div>
         <button type="submit" class="btn btn-primary btn-full">Отправить заявку</button>
         <div class="success-msg" id="successMsg">Заявка отправлена администратору!</div>
+        <div id="bookingError" role="alert" style="display:none;margin-top:10px;padding:10px 12px;border-radius:10px;background:#fff0f0;color:#b42318;font-size:13px;line-height:1.45"></div>
       </form>
     </div>
   </div>
@@ -852,13 +853,13 @@
       leads = normalizeLeads(nextLeads);
       saveState();
 
-      if (firebaseDbApi?.saveCollections) {
-        try {
-          await firebaseDbApi.saveCollections(warehouses, leads);
-        } catch (err) {
-          console.warn("Firebase RTDB write fallback:", err);
-          alert("Не удалось сохранить изменения в Firebase. Проверьте Rules.");
-        }
+      if (!firebaseDbApi?.saveCollections) return false;
+      try {
+        await firebaseDbApi.saveCollections(warehouses, leads);
+        return true;
+      } catch (err) {
+        console.error("Firebase RTDB write error:", err);
+        return false;
       }
     }
 
@@ -1513,6 +1514,8 @@
 
     window.openBookingModal = function (summaryText) {
       successMsg.style.display = "none";
+      const bookingError = document.getElementById("bookingError");
+      if (bookingError) bookingError.style.display = "none";
       bookingForm.reset();
       selectedUnit.value = summaryText;
       document.getElementById("userName").value = session?.name || "";
@@ -1531,25 +1534,46 @@
 
     bookingForm.addEventListener("submit", async (e) => {
       e.preventDefault();
-      const now = new Date().toLocaleTimeString("ru-RU", { hour: "2-digit", minute: "2-digit" });
-      const nextLeads = [
-        {
-          id: Date.now(),
-          name: document.getElementById("userName").value.trim(),
-          email: session?.email || "—",
-          phone: document.getElementById("userPhone").value.trim(),
-          unit: selectedUnit.value,
-          createdAt: `Сегодня, ${now}`
-        },
-        ...leads
-      ];
-      await syncSharedCollections(warehouses, nextLeads);
-      if (session?.role === "admin") renderAdmin();
-      successMsg.style.display = "block";
-      setTimeout(() => {
-        modalBackdrop.classList.remove("open");
-        successMsg.style.display = "none";
-      }, 900);
+      const submitButton = bookingForm.querySelector('button[type="submit"]');
+      const bookingError = document.getElementById("bookingError");
+      successMsg.style.display = "none";
+      bookingError.style.display = "none";
+      submitButton.disabled = true;
+      submitButton.textContent = "Отправка…";
+
+      try {
+        const now = new Date().toLocaleString("ru-RU");
+        const nextLeads = [
+          {
+            id: Date.now(),
+            name: document.getElementById("userName").value.trim(),
+            email: session?.email || "—",
+            phone: document.getElementById("userPhone").value.trim(),
+            unit: selectedUnit.value,
+            createdAt: now
+          },
+          ...leads
+        ];
+        const saved = await syncSharedCollections(warehouses, nextLeads);
+        if (!saved) {
+          bookingError.textContent = "Өтінім Firebase базасына жіберілмеді. Firebase → Realtime Database → Rules бөлімінде Publish басылғанын және жазуға рұқсат барын тексеріңіз. Интернетті де тексеріңіз.";
+          bookingError.style.display = "block";
+          return;
+        }
+        if (session?.role === "admin") renderAdmin();
+        successMsg.style.display = "block";
+        setTimeout(() => {
+          modalBackdrop.classList.remove("open");
+          successMsg.style.display = "none";
+        }, 1200);
+      } catch (err) {
+        console.error("Booking submit failed:", err);
+        bookingError.textContent = "Өтінімді жіберу кезінде қате шықты. Бетті жаңартып, қайта көріңіз.";
+        bookingError.style.display = "block";
+      } finally {
+        submitButton.disabled = false;
+        submitButton.textContent = "Отправить заявку";
+      }
     });
 
     window.setWarehouseStatus = async function (id, nextStatus) {
