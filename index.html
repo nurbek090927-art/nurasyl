@@ -1554,9 +1554,19 @@
           },
           ...leads
         ];
-        const saved = await syncSharedCollections(warehouses, nextLeads);
-        if (!saved) {
-          bookingError.textContent = "Өтінім Firebase базасына жіберілмеді. Firebase → Realtime Database → Rules бөлімінде Publish басылғанын және жазуға рұқсат барын тексеріңіз. Интернетті де тексеріңіз.";
+        // Firebase сұрауы жауап бермей қалса, батырманы шексіз "Отправка…" күйінде қалдырмау.
+        const saveResult = await Promise.race([
+          syncSharedCollections(warehouses, nextLeads).then((ok) => ({ type: "result", ok })),
+          new Promise((resolve) => setTimeout(() => resolve({ type: "timeout" }), 12000))
+        ]);
+
+        if (saveResult.type === "timeout") {
+          bookingError.textContent = "Firebase 12 секунд ішінде жауап бермеді. Realtime Database → Rules бөлімінде ережелерді Publish етіңіз, интернетті тексеріңіз және F12 → Console ішіндегі қызыл қатені қараңыз.";
+          bookingError.style.display = "block";
+          return;
+        }
+        if (!saveResult.ok) {
+          bookingError.textContent = "Өтінім Firebase-ке жазылмады. Realtime Database → Rules бөлімін тексеріңіз: жазуға рұқсат берілген бе және өзгерістер Publish жасалды ма? Толық қатені көру үшін F12 → Console ашыңыз.";
           bookingError.style.display = "block";
           return;
         }
@@ -1568,7 +1578,7 @@
         }, 1200);
       } catch (err) {
         console.error("Booking submit failed:", err);
-        bookingError.textContent = "Өтінімді жіберу кезінде қате шықты. Бетті жаңартып, қайта көріңіз.";
+        bookingError.textContent = `Өтінім жіберілмеді: ${err?.message || "Белгісіз қате"}. F12 → Console арқылы толық қатені тексеріңіз.`;
         bookingError.style.display = "block";
       } finally {
         submitButton.disabled = false;
