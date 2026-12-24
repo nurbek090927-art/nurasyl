@@ -566,7 +566,17 @@
             </div>
 
             <div>
-              <h3 style="margin-bottom: 12px;">Заявки на аренду</h3>
+              <h3 style="margin: 20px 0 12px;">Зарегистрированные клиенты</h3>
+              <div class="table-wrap">
+                <table>
+                  <thead><tr><th>Имя</th><th>Email</th><th>Дата регистрации</th></tr></thead>
+                  <tbody id="adminUsersBody"></tbody>
+                </table>
+              </div>
+            </div>
+
+            <div>
+              <h3 style="margin: 20px 0 12px;">Заявки на аренду</h3>
               <div class="table-wrap">
                 <table>
                   <thead>
@@ -639,13 +649,14 @@
 
     // Вставьте сюда конфиг вашего проекта из Firebase Console
     const FIREBASE_CONFIG = {
-      apiKey: "YOUR_FIREBASE_API_KEY",
-      authDomain: "YOUR_PROJECT_ID.firebaseapp.com",
-      databaseURL: "https://YOUR_PROJECT_ID-default-rtdb.firebaseio.com",
-      projectId: "YOUR_PROJECT_ID",
-      storageBucket: "YOUR_PROJECT_ID.appspot.com",
-      messagingSenderId: "YOUR_SENDER_ID",
-      appId: "YOUR_APP_ID"
+      apiKey: "AIzaSyCz_kUIFi_DraZodL52Akw-Moghr-yPk2s",
+      authDomain: "practica-77a7a.firebaseapp.com",
+      databaseURL: "https://practica-77a7a-default-rtdb.firebaseio.com",
+      projectId: "practica-77a7a",
+      storageBucket: "practica-77a7a.firebasestorage.app",
+      messagingSenderId: "780286565719",
+      appId: "1:780286565719:web:6958ab30ce1f318d8a3212",
+      measurementId: "G-4VFEM1S19D"
     };
 
     const REGIONS_DATA = {
@@ -748,8 +759,8 @@
       if (!Array.isArray(list)) return [];
       return list
         .map((item) => typeof item === "string"
-          ? { email: item.toLowerCase(), name: item.split("@")[0] || "Пользователь" }
-          : { email: String(item.email || "").toLowerCase(), name: item.name || "Пользователь" })
+          ? { email: item.toLowerCase(), name: item.split("@")[0] || "Пользователь", createdAt: null }
+          : { email: String(item.email || "").toLowerCase(), name: item.name || "Пользователь", createdAt: item.createdAt || null })
         .filter((u) => u.email);
     }
 
@@ -820,6 +831,19 @@
           await firebaseDbApi.saveCollections(warehouses, leads);
         } catch (err) {
           console.warn("Firebase RTDB write fallback:", err);
+          alert("Не удалось сохранить изменения в Firebase. Проверьте Rules.");
+        }
+      }
+    }
+
+    async function syncRegisteredUsers() {
+      saveItem(STORAGE_KEYS.registeredUsers, registeredUsers);
+      if (firebaseDbApi?.saveUsers) {
+        try {
+          await firebaseDbApi.saveUsers(registeredUsers);
+        } catch (err) {
+          console.warn("Firebase users write error:", err);
+          authErrorText = "Не удалось сохранить клиента в Firebase. Проверьте Rules.";
         }
       }
     }
@@ -915,7 +939,7 @@
       return JSON.parse(jsonPayload);
     }
 
-    function completeAuth(email, name, requestedRole, options = {}) {
+    async function completeAuth(email, name, requestedRole, options = {}) {
       const normalized = (email || "").trim().toLowerCase();
       authErrorText = "";
       authInfoText = "";
@@ -950,10 +974,11 @@
       const finalName = (name || "").trim() || existingUser?.name || normalized.split("@")[0];
 
       if (!existingUser) {
-        registeredUsers.push({ email: normalized, name: finalName });
+        registeredUsers.push({ email: normalized, name: finalName, createdAt: new Date().toISOString() });
       } else if (name && name.trim()) {
         existingUser.name = name.trim();
       }
+      await syncRegisteredUsers();
 
       if (options.stayOnLoginAfterRegister) {
         userMode = "login";
@@ -1514,6 +1539,19 @@
         `;
       }).join("");
 
+      const usersBody = document.getElementById("adminUsersBody");
+      if (usersBody) {
+        usersBody.innerHTML = registeredUsers.length ? registeredUsers
+          .slice().sort((a, b) => String(b.createdAt || "").localeCompare(String(a.createdAt || "")))
+          .map((u) => `
+            <tr>
+              <td>${escapeHtml(u.name || "Клиент")}</td>
+              <td>${escapeHtml(u.email)}</td>
+              <td>${u.createdAt ? escapeHtml(new Date(u.createdAt).toLocaleString("ru-RU")) : "Дата не указана"}</td>
+            </tr>
+          `).join("") : `<tr><td colspan="3">Пока нет зарегистрированных клиентов</td></tr>`;
+      }
+
       document.getElementById("adminLeadsBody").innerHTML = leads.map((l) => `
         <tr>
           <td>${escapeHtml(l.name)}</td>
@@ -1548,6 +1586,7 @@
         const db = getDatabase(app);
         const warehousesRef = ref(db, "skladoff/warehouses");
         const leadsRef = ref(db, "skladoff/leads");
+        const usersRef = ref(db, "skladoff/registeredUsers");
 
         firebaseDbApi = {
           async saveCollections(nextWarehouses, nextLeads) {
@@ -1555,6 +1594,9 @@
               set(warehousesRef, nextWarehouses),
               set(leadsRef, nextLeads)
             ]);
+          },
+          async saveUsers(nextUsers) {
+            await set(usersRef, nextUsers);
           }
         };
 
@@ -1580,13 +1622,29 @@
           const val = snap.val();
           if (Array.isArray(val)) {
             leads = normalizeLeads(val);
-          } else {
+          } else if (val === null) {
             set(leadsRef, leads).catch(() => {});
           }
           saveItem(STORAGE_KEYS.leads, leads);
           refreshActiveSheet();
         }, (err) => {
           console.warn("Firebase leads listener error:", err);
+        });
+
+        onValue(usersRef, (snap) => {
+          const val = snap.val();
+          if (Array.isArray(val)) {
+            registeredUsers = normalizeUsers(val);
+          } else if (val === null) {
+            // База жаңа болса, осы браузердегі бұрын тіркелген тест клиенттерді көшіреміз.
+            if (registeredUsers.length) set(usersRef, registeredUsers).catch(() => {});
+          }
+          saveItem(STORAGE_KEYS.registeredUsers, registeredUsers);
+          refreshActiveSheet();
+        }, (err) => {
+          console.warn("Firebase users listener error:", err);
+          firebaseStatus = { connected: false, label: "RTDB: проверьте Rules" };
+          renderView();
         });
       } catch (err) {
         console.warn("Firebase init error:", err);
