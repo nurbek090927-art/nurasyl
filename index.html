@@ -1029,9 +1029,29 @@
       });
     };
 
-    window.demoExistingUserLogin = function () {
+    window.demoExistingUserLogin = async function () {
       userMode = "login";
-      completeAuth("user@gmail.com", "Пользователь Google", "user");
+      authStep = "user";
+      authErrorText = "";
+      authInfoText = "";
+
+      // Демо-аккаунтты әрқашан қолжетімді ету: ескі localStorage-та
+      // немесе Firebase базасында аккаунт жоқ болса, оны қайта құрамыз.
+      const demoEmail = "user@gmail.com";
+      let demoUser = registeredUsers.find((u) => (u.email || "").toLowerCase() === demoEmail);
+      if (!demoUser) {
+        demoUser = {
+          email: demoEmail,
+          name: "Пользователь Google",
+          createdAt: new Date().toISOString()
+        };
+        registeredUsers.push(demoUser);
+        await syncRegisteredUsers();
+      }
+
+      session = { name: demoUser.name || "Пользователь Google", email: demoEmail, role: "user" };
+      saveState();
+      renderView();
     };
 
     window.fillDemoRegistrationData = function () {
