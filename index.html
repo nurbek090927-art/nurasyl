@@ -428,12 +428,34 @@
     .modal-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; }
     .close-btn { background: none; border: none; font-size: 1.4rem; cursor: pointer; color: var(--muted); }
     .success-msg { display: none; background: var(--ok-bg); color: var(--ok-text); padding: 12px; border-radius: 10px; font-size: 0.9rem; margin-top: 12px; }
+    .booking-summary { background:var(--bg);border:1px solid var(--border);border-radius:12px;padding:13px;margin:12px 0 16px; }
+    .booking-summary-row { display:flex;justify-content:space-between;gap:12px;padding:4px 0;font-size:.88rem; }
+    .booking-summary-row strong { text-align:right; }
+    .booking-total { border-top:1px solid var(--border);margin-top:7px;padding-top:10px;font-size:1.08rem;font-weight:800;color:var(--accent); }
 
     @media (max-width: 860px) {
       .hero, .admin-layout { grid-template-columns: 1fr; }
       .kpi-grid { grid-template-columns: repeat(2, 1fr); }
       .search-controls, .region-controls { grid-template-columns: 1fr; }
     }
+
+    .rent-calc{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:18px;margin:20px 0;box-shadow:var(--shadow)}
+    .rent-calc-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+    .rent-calc label{display:block;font-size:.82rem;color:var(--muted);margin-bottom:5px}
+    .rent-calc input,.rent-calc select{width:100%;padding:10px;border:1px solid var(--border);border-radius:9px;background:var(--bg);color:var(--text)}
+    .finance-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:14px 0}
+    .finance-card{padding:16px;border:1px solid var(--border);border-radius:12px;background:var(--bg)}
+    .finance-card span{display:block;color:var(--muted);font-size:.82rem;margin-bottom:7px}
+    .finance-card strong{font-size:1.35rem}
+    .finance-form{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;align-items:end;margin:14px 0}
+    .finance-form label{display:block;font-size:.82rem;color:var(--muted);margin-bottom:5px}
+    .finance-form input,.finance-form select{width:100%;padding:10px;border:1px solid var(--border);border-radius:9px;background:var(--bg);color:var(--text)}
+    @media(max-width:700px){.finance-grid,.finance-form{grid-template-columns:1fr 1fr}}
+    .rent-calc-results{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:14px}
+    .rent-calc-result{padding:12px;background:var(--bg);border:1px solid var(--border);border-radius:10px}
+    .rent-calc-result span{display:block;font-size:.78rem;color:var(--muted)}
+    .rent-calc-result strong{font-size:1.12rem}
+    @media(max-width:700px){.rent-calc-grid,.rent-calc-results{grid-template-columns:1fr 1fr}}
   </style>
 </head>
 <body>
@@ -611,6 +633,9 @@
                       <th>Google Email</th>
                       <th>Телефон</th>
                       <th>Вариант</th>
+                      <th>Мерзім</th>
+                      <th>Жеңілдік</th>
+                      <th>Жалпы сома</th>
                       <th>Время</th>
                     </tr>
                   </thead>
@@ -618,6 +643,28 @@
                 </table>
               </div>
             </div>
+
+            <section class="rent-calc" id="financePanel">
+              <h3 style="margin-bottom:6px;">Айлық табыс пен шығындар</h3>
+              <p style="color:var(--muted);font-size:.84rem;margin-bottom:10px;">Клиент бронь жіберген сайын оның айлық аренда ақысы табысқа автоматты қосылады. Электр жарығы, су, интернет және басқа шығындарды енгізіңіз — таза пайда автоматты есептеледі.</p>
+              <div class="finance-grid">
+                <div class="finance-card"><span>Айлық аренда табысы (есептік)</span><strong id="financeRevenue">0 ₸</strong></div>
+                <div class="finance-card"><span>Айлық шығындар</span><strong id="financeExpenses">0 ₸</strong></div>
+                <div class="finance-card"><span>Таза пайда</span><strong id="financeProfit">0 ₸</strong></div>
+              </div>
+              <h4 style="margin:14px 0 8px;">Шығын қосу</h4>
+              <div class="finance-form">
+                <div><label for="expenseType">Шығын түрі</label><select id="expenseType"><option>Электр жарығы</option><option>Су</option><option>Интернет</option><option>Жалақы</option><option>Жөндеу</option><option>Тазалық</option><option>Басқа</option></select></div>
+                <div><label for="expenseAmount">Сома (₸)</label><input id="expenseAmount" type="number" min="1" step="100" placeholder="Мысалы: 25000"></div>
+                <div><label for="expenseDate">Күні</label><input id="expenseDate" type="date"></div>
+                <div><label for="expenseNote">Түсініктеме</label><input id="expenseNote" type="text" placeholder="Мысалы: Желтоқсан айының жарығы"></div>
+                <div><button type="button" class="btn btn-primary" id="addExpenseBtn">Шығынды сақтау</button></div>
+              </div>
+              <div class="table-wrap" style="margin-top:12px;margin-bottom:0;"><table><thead><tr><th>Күні</th><th>Шығын</th><th>Түсініктеме</th><th>Сома</th><th></th></tr></thead><tbody id="expensesBody"></tbody></table></div>
+            </section>
+
+
+
           </div>
 
           <div>
@@ -655,6 +702,21 @@
           <input id="selectedUnit" type="text" readonly />
         </div>
         <div class="field">
+          <label for="bookingMonths">Аренда мерзімі</label>
+          <select id="bookingMonths">
+            <option value="1">1 ай — жеңілдік жоқ</option>
+            <option value="3">3 ай — 5% жеңілдік</option>
+            <option value="6">6 ай — 10% жеңілдік</option>
+            <option value="12">12 ай — 15% жеңілдік</option>
+          </select>
+        </div>
+        <div class="booking-summary" aria-live="polite">
+          <div class="booking-summary-row"><span>Айлық баға</span><strong id="bookingMonthly">—</strong></div>
+          <div class="booking-summary-row"><span>Жеңілдік</span><strong id="bookingDiscount">0%</strong></div>
+          <div class="booking-summary-row"><span>Жеңілдік сомасы</span><strong id="bookingSaving">0 ₸</strong></div>
+          <div class="booking-summary-row booking-total"><span>Төленетін жалпы сома</span><strong id="bookingTotal">—</strong></div>
+        </div>
+        <div class="field">
           <label for="userName">Ваше имя</label>
           <input id="userName" type="text" required />
         </div>
@@ -677,10 +739,10 @@
     // Вставьте сюда конфиг вашего проекта из Firebase Console
     const FIREBASE_CONFIG = {
       apiKey: "AIzaSyCz_kUIFi_DraZodL52Akw-Moghr-yPk2s",
-      authDomain: "practica-77a7a.firebaseapp.com",
-      databaseURL: "https://practica-77a7a-default-rtdb.firebaseio.com",
-      projectId: "practica-77a7a",
-      storageBucket: "practica-77a7a.firebasestorage.app",
+      authDomain: "practika-77a7a.firebaseapp.com",
+      databaseURL: "https://practika-77a7a-default-rtdb.firebaseio.com",
+      projectId: "practika-77a7a",
+      storageBucket: "practika-77a7a.firebasestorage.app",
       messagingSenderId: "780286565719",
       appId: "1:780286565719:web:6958ab30ce1f318d8a3212",
       measurementId: "G-4VFEM1S19D"
@@ -817,6 +879,9 @@
     ]));
     let warehouses = normalizeWarehouses(loadData(STORAGE_KEYS.warehouses, defaultWarehouses));
     let leads = normalizeLeads(loadData(STORAGE_KEYS.leads, defaultLeads));
+    const EXPENSES_KEY = "skladoff_expenses_v1";
+    let expenses = loadData(EXPENSES_KEY, []);
+    if (!Array.isArray(expenses)) expenses = [];
 
     let authStep = "user";
     let userMode = "login";
@@ -846,6 +911,7 @@
       saveItem(STORAGE_KEYS.registeredUsers, registeredUsers);
       saveItem(STORAGE_KEYS.warehouses, warehouses);
       saveItem(STORAGE_KEYS.leads, leads);
+      saveItem(EXPENSES_KEY, expenses);
     }
 
     async function syncSharedCollections(nextWarehouses, nextLeads) {
@@ -1301,7 +1367,7 @@
         const popup = `<div class="map-popup-title">${escapeHtml(item.title)}</div>
           <div class="map-popup-meta">${item.area} м² · ${Number(item.pricePerMonth).toLocaleString("ru-RU")} ₸/мес<br>${escapeHtml(item.zone || item.city)}</div>
           <div style="font-size:12px;margin-bottom:8px;color:${color};font-weight:700">${statusLabel(item.status).text}</div>
-          ${item.status === "free" ? `<button class="btn btn-primary btn-sm" onclick="openBookingModal('${escapeHtml(summary).replace(/'/g, "&#39;")}')">Брондау</button>` : ""}`;
+          ${item.status === "free" ? `<button class="btn btn-primary btn-sm" onclick="openBookingModal('${escapeHtml(summary).replace(/'/g, "&#39;")}', ${Number(item.id)})">Брондау</button>` : ""}`;
         marker.bindPopup(popup);
       });
       if (userCoords) {
@@ -1407,7 +1473,7 @@
                   <div class="price">${item.pricePerMonth.toLocaleString("ru-RU")} ₸ <span>/ мес</span></div>
                   <button
                     class="btn btn-sm ${canBook ? "btn-primary" : "btn-secondary"}"
-                    ${canBook ? `onclick="openBookingModal('${escapeHtml(summary).replace(/'/g, "&#39;")}')"` : "disabled"}
+                    ${canBook ? `onclick="openBookingModal('${escapeHtml(summary).replace(/'/g, "&#39;")}', ${Number(item.id)})"` : "disabled"}
                   >
                     ${canBook ? "Выбрать" : "Недоступен"}
                   </button>
@@ -1512,19 +1578,53 @@
     const bookingForm = document.getElementById("bookingForm");
     const successMsg = document.getElementById("successMsg");
 
-    window.openBookingModal = function (summaryText) {
+    let activeBookingWarehouse = null;
+    let activeBookingBaseMonthly = 0;
+
+    function getBookingDiscount(months) {
+      return months >= 12 ? 15 : months >= 6 ? 10 : months >= 3 ? 5 : 0;
+    }
+
+    function updateBookingQuote() {
+      const months = Math.max(1, Number(document.getElementById("bookingMonths")?.value) || 1);
+      const discount = getBookingDiscount(months);
+      const subtotal = activeBookingBaseMonthly * months;
+      const saving = Math.round(subtotal * discount / 100);
+      const total = subtotal - saving;
+      document.getElementById("bookingMonthly").textContent = `${activeBookingBaseMonthly.toLocaleString("ru-RU")} ₸ / ай`;
+      document.getElementById("bookingDiscount").textContent = `${discount}%`;
+      document.getElementById("bookingSaving").textContent = `${saving.toLocaleString("ru-RU")} ₸`;
+      document.getElementById("bookingTotal").textContent = `${total.toLocaleString("ru-RU")} ₸`;
+      return { months, discount, subtotal, saving, total, monthly: activeBookingBaseMonthly };
+    }
+
+    window.openBookingModal = function (summaryText, warehouseId = null) {
       successMsg.style.display = "none";
       const bookingError = document.getElementById("bookingError");
       if (bookingError) bookingError.style.display = "none";
       bookingForm.reset();
       selectedUnit.value = summaryText;
       document.getElementById("userName").value = session?.name || "";
+      activeBookingWarehouse = warehouseId == null ? null : warehouses.find(w => String(w.id) === String(warehouseId)) || null;
+
+      if (activeBookingWarehouse) {
+        activeBookingBaseMonthly = Number(activeBookingWarehouse.pricePerMonth) || 0;
+        document.getElementById("bookingMonths").value = "1";
+      } else {
+        // Жоғарғы жалпы калькулятордан келген бронь: оның ауданы мен мерзімін пайдалану.
+        const area = Number(areaRange.value) || 10;
+        activeBookingBaseMonthly = area * getRateByArea(area);
+        document.getElementById("bookingMonths").value = monthsSelect.value;
+      }
+      updateBookingQuote();
       modalBackdrop.classList.add("open");
     };
 
+    document.getElementById("bookingMonths").addEventListener("change", updateBookingQuote);
+
     document.getElementById("openCalcModal").addEventListener("click", () => {
       const cityPart = selectedCity !== "all" ? `, г. ${selectedCity}` : "";
-      openBookingModal(`Расчёт${cityPart}: ${areaRange.value} м² на ${monthsSelect.value} мес. (${calcPrice.textContent})`);
+      openBookingModal(`Есептік бокс${cityPart}: ${areaRange.value} м²`, null);
     });
 
     document.getElementById("closeModal").addEventListener("click", () => modalBackdrop.classList.remove("open"));
@@ -1543,6 +1643,7 @@
 
       try {
         const now = new Date().toLocaleString("ru-RU");
+        const bookingQuote = updateBookingQuote();
         const nextLeads = [
           {
             id: Date.now(),
@@ -1550,6 +1651,14 @@
             email: session?.email || "—",
             phone: document.getElementById("userPhone").value.trim(),
             unit: selectedUnit.value,
+            warehouseId: activeBookingWarehouse?.id ?? null,
+            warehouseTitle: activeBookingWarehouse?.title || selectedUnit.value,
+            monthlyPrice: bookingQuote.monthly,
+            months: bookingQuote.months,
+            discountPercent: bookingQuote.discount,
+            discountAmount: bookingQuote.saving,
+            totalAmount: bookingQuote.total,
+            createdAtISO: new Date().toISOString(),
             createdAt: now
           },
           ...leads
@@ -1645,6 +1754,95 @@
       renderAdmin();
     });
 
+
+
+    const RENT_CALC_KEY = "skladoff_rent_calculations_v1";
+    let rentCalculations = [];
+    try { rentCalculations = JSON.parse(localStorage.getItem(RENT_CALC_KEY) || "[]"); } catch (_) { rentCalculations = []; }
+    function formatTenge(value){return `${Math.round(Number(value)||0).toLocaleString("ru-RU")} ₸`;}
+    function updateRentCalculator(){
+      const chosen=warehouses.find(w=>String(w.id)===String(document.getElementById("calcWarehouse")?.value));
+      const monthly=Math.max(0,Number(chosen?.pricePerMonth)||0);
+      const months=Math.max(1,Math.min(120,Number(document.getElementById("calcMonths")?.value)||1));
+      const discount=months>=12?15:months>=6?10:months>=3?5:0;
+      const paid=Math.max(0,Number(document.getElementById("calcPaid")?.value)||0);
+      const subtotal=monthly*months, saving=subtotal*discount/100, total=subtotal-saving, balance=Math.max(0,total-paid);
+      document.getElementById("calcMonthly").value=monthly;
+      document.getElementById("calcDiscountDisplay").value=discount+"%";
+      document.getElementById("calcTotal").textContent=formatTenge(total);
+      document.getElementById("calcSaving").textContent=formatTenge(saving);
+      document.getElementById("calcBalance").textContent=formatTenge(balance);
+      return {monthly,months,discount,paid,total,saving,balance};
+    }
+    function populateRentCalculator(){
+      const select=document.getElementById("calcWarehouse"); if(!select)return;
+      const previous=select.value;
+      select.innerHTML=warehouses.map(w=>`<option value="${w.id}">${escapeHtml(w.title)} — ${w.area} м²</option>`).join("");
+      if(previous&&warehouses.some(w=>String(w.id)===previous))select.value=previous;
+      updateRentCalculator();
+    }
+    function renderRentCalcHistory(){
+      const body=document.getElementById("rentCalcHistory");if(!body)return;
+      body.innerHTML=rentCalculations.length?rentCalculations.map(x=>`<tr><td>${escapeHtml(x.client||"Клиент")}</td><td>${escapeHtml(x.warehouse||"—")}</td><td>${x.months} ай · ${x.discount}%</td><td>${formatTenge(x.total)}</td><td>${formatTenge(x.paid)}</td><td>${formatTenge(x.balance)}</td></tr>`).join(""):`<tr><td colspan="6">Әзірге сақталған есеп жоқ</td></tr>`;
+    }
+    function initRentCalculator(){
+      ["calcMonths","calcPaid"].forEach(id=>{document.getElementById(id)?.addEventListener("input",updateRentCalculator);document.getElementById(id)?.addEventListener("change",updateRentCalculator);});
+      document.getElementById("calcWarehouse")?.addEventListener("change",updateRentCalculator);
+      document.getElementById("calcSaveBtn")?.addEventListener("click",()=>{
+        const c=updateRentCalculator(),w=warehouses.find(x=>String(x.id)===String(document.getElementById("calcWarehouse").value));
+        if(!w){alert("Алдымен бокс қосыңыз.");return;} if(c.paid>c.total){alert("Төленген сома жалпы төлемнен көп болмауы керек.");return;}
+        rentCalculations.unshift({client:document.getElementById("calcClient").value.trim(),warehouse:w.title,months:c.months,discount:c.discount,total:c.total,paid:c.paid,balance:c.balance});
+        localStorage.setItem(RENT_CALC_KEY,JSON.stringify(rentCalculations));renderRentCalcHistory();alert("Есеп сақталды.");
+      });
+      document.getElementById("calcPrintBtn")?.addEventListener("click",()=>{
+        const c=updateRentCalculator(),w=warehouses.find(x=>String(x.id)===String(document.getElementById("calcWarehouse").value));
+        const win=window.open("","_blank");if(!win){alert("Басып шығару терезесін ашуға рұқсат беріңіз.");return;}
+        win.document.write(`<html><head><title>СкладОфф — есеп</title></head><body style="font:16px Arial;padding:30px"><h2>СкладОфф — Аренда есебі</h2><p>Клиент: ${escapeHtml(document.getElementById("calcClient").value||"Клиент")}</p><p>Бокс: ${escapeHtml(w?.title||"—")}</p><p>Айлық баға: ${formatTenge(c.monthly)}</p><p>Мерзім: ${c.months} ай</p><p>Жеңілдік: ${c.discount}%</p><h3>Жалпы төлем: ${formatTenge(c.total)}</h3><p>Төленді: ${formatTenge(c.paid)}</p><p>Қалды: ${formatTenge(c.balance)}</p><script>window.onload=()=>window.print()<\/script></body></html>`);win.document.close();
+      });
+      renderRentCalcHistory();populateRentCalculator();
+    }
+
+    function renderFinance() {
+      const revenue = leads.reduce((sum, l) => sum + Math.max(0, Number(l.monthlyPrice) || 0), 0);
+      const currentMonth = new Date().toISOString().slice(0,7);
+      const monthExpenses = expenses.filter(e => String(e.date || "").slice(0,7) === currentMonth);
+      const expenseTotal = monthExpenses.reduce((sum, e) => sum + Math.max(0, Number(e.amount) || 0), 0);
+      const profit = revenue - expenseTotal;
+      const money = v => `${Math.round(v).toLocaleString("ru-RU")} ₸`;
+      const revEl = document.getElementById("financeRevenue");
+      if (!revEl) return;
+      revEl.textContent = money(revenue);
+      document.getElementById("financeExpenses").textContent = money(expenseTotal);
+      document.getElementById("financeProfit").textContent = money(profit);
+      const body = document.getElementById("expensesBody");
+      body.innerHTML = expenses.slice().sort((a,b)=>String(b.date).localeCompare(String(a.date))).map(e => `
+        <tr><td>${escapeHtml(e.date || "—")}</td><td>${escapeHtml(e.type || "Басқа")}</td><td>${escapeHtml(e.note || "—")}</td><td>${money(e.amount)}</td><td><button class="btn btn-danger btn-sm" onclick="deleteExpense(${Number(e.id)})">Өшіру</button></td></tr>
+      `).join("") || `<tr><td colspan="5">Шығын енгізілмеген</td></tr>`;
+    }
+
+    window.deleteExpense = async function(id) {
+      if (!confirm("Осы шығынды өшіресіз бе?")) return;
+      expenses = expenses.filter(e => Number(e.id) !== Number(id));
+      saveItem(EXPENSES_KEY, expenses);
+      if (firebaseDbApi?.saveExpenses) { try { await firebaseDbApi.saveExpenses(expenses); } catch(e) { console.warn(e); } }
+      renderFinance();
+    };
+
+    function initFinance() {
+      const dateInput = document.getElementById("expenseDate");
+      if (dateInput && !dateInput.value) dateInput.value = new Date().toISOString().slice(0,10);
+      document.getElementById("addExpenseBtn")?.addEventListener("click", async () => {
+        const amount = Number(document.getElementById("expenseAmount").value);
+        if (!Number.isFinite(amount) || amount <= 0) { alert("Шығын сомасын дұрыс енгізіңіз."); return; }
+        expenses.unshift({ id: Date.now(), type: document.getElementById("expenseType").value, amount, date: dateInput.value || new Date().toISOString().slice(0,10), note: document.getElementById("expenseNote").value.trim() });
+        saveItem(EXPENSES_KEY, expenses);
+        if (firebaseDbApi?.saveExpenses) { try { await firebaseDbApi.saveExpenses(expenses); } catch(e) { alert("Шығын осы құрылғыда сақталды, Firebase-ке жазылмады."); console.warn(e); } }
+        document.getElementById("expenseAmount").value = "";
+        document.getElementById("expenseNote").value = "";
+        renderFinance();
+      });
+    }
+
     function renderAdmin() {
       const freeCount = warehouses.filter((w) => w.status === "free").length;
       const bookedCount = warehouses.filter((w) => w.status === "booked").length;
@@ -1692,15 +1890,20 @@
           `).join("") : `<tr><td colspan="3">Пока нет зарегистрированных клиентов</td></tr>`;
       }
 
-      document.getElementById("adminLeadsBody").innerHTML = leads.map((l) => `
+      populateRentCalculator();
+      renderFinance();
+      document.getElementById("adminLeadsBody").innerHTML = leads.length ? leads.map((l) => `
         <tr>
           <td>${escapeHtml(l.name)}</td>
           <td>${escapeHtml(l.email)}</td>
           <td>${escapeHtml(l.phone)}</td>
           <td>${escapeHtml(l.unit)}</td>
+          <td>${l.months ? `${Number(l.months)} ай` : "—"}</td>
+          <td>${l.discountPercent != null ? `${Number(l.discountPercent)}%` : "—"}</td>
+          <td>${l.totalAmount != null ? `${Math.round(Number(l.totalAmount)).toLocaleString("ru-RU")} ₸` : "—"}</td>
           <td>${escapeHtml(l.createdAt)}</td>
         </tr>
-      `).join("");
+      `).join("") : `<tr><td colspan="8">Әзірге өтінім жоқ</td></tr>`;
     }
 
     async function initFirebaseRealtimeDatabase() {
@@ -1727,6 +1930,7 @@
         const warehousesRef = ref(db, "skladoff/warehouses");
         const leadsRef = ref(db, "skladoff/leads");
         const usersRef = ref(db, "skladoff/registeredUsers");
+        const expensesRef = ref(db, "skladoff/expenses");
 
         firebaseDbApi = {
           async saveCollections(nextWarehouses, nextLeads) {
@@ -1737,6 +1941,9 @@
           },
           async saveUsers(nextUsers) {
             await set(usersRef, nextUsers);
+          },
+          async saveExpenses(nextExpenses) {
+            await set(expensesRef, nextExpenses);
           }
         };
 
@@ -1771,6 +1978,14 @@
           console.warn("Firebase leads listener error:", err);
         });
 
+        onValue(expensesRef, (snap) => {
+          const val = snap.val();
+          if (Array.isArray(val)) expenses = val;
+          else if (val === null && expenses.length) set(expensesRef, expenses).catch(() => {});
+          saveItem(EXPENSES_KEY, expenses);
+          refreshActiveSheet();
+        }, (err) => { console.warn("Firebase expenses listener error:", err); });
+
         onValue(usersRef, (snap) => {
           const val = snap.val();
           if (Array.isArray(val)) {
@@ -1794,6 +2009,7 @@
     }
 
     renderView();
+    initFinance();
     initFirebaseRealtimeDatabase();
   </script>
   <!-- ИИ-ПОМОЩНИК -->
